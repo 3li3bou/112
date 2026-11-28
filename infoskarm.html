@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Info-skärm</title>
+<style>
+:root{--bg:#0b1020;--bg2:#141b34;--fg:#f4f6ff;--mut:#9aa6d1;--acc:#ffb703;--acc2:#4cc9f0;--acc3:#f72585;color-scheme:dark;box-sizing:border-box}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;cursor:none}
+#app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;padding-top:env(safe-area-inset-top,0px)}
+.ticker{background:var(--acc);color:#1a1200;overflow:hidden;white-space:nowrap;font-weight:700;font-size:clamp(18px,2.6vw,44px);padding:.5vw 0}
+.ticker span{display:inline-block;padding-left:100%;animation:scroll 45s linear infinite}
+@keyframes scroll{to{transform:translateX(-100%)}}
+header{display:flex;justify-content:space-between;align-items:center;padding:1.6vw 3vw;background:linear-gradient(90deg,var(--bg2),var(--bg))}
+#time{font-size:clamp(48px,9vw,150px);font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+#date{font-size:clamp(18px,2.6vw,44px);color:var(--mut);text-transform:capitalize;margin-top:.4vw}
+.wx{text-align:right;display:flex;align-items:center;gap:1.6vw}
+#wxi{font-size:clamp(48px,8vw,130px)}
+#wxt{font-size:clamp(36px,5.5vw,90px);font-weight:700;line-height:1}
+#wxd{font-size:clamp(14px,1.8vw,30px);color:var(--mut);margin-top:.3vw}
+main{position:relative;margin:1vw 3vw;border-radius:2vw;overflow:hidden;background:var(--bg2)}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:4vw 5vw;opacity:0;transform:scale(1.03);transition:opacity 1s,transform 1.4s}
+.slide.on{opacity:1;transform:none}
+.tag{display:inline-block;align-self:flex-start;padding:.4vw 1.2vw;border-radius:99px;font-weight:700;font-size:clamp(14px,1.8vw,30px);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2vw;color:#10131f}
+.slide h2{font-size:clamp(32px,5.8vw,100px);line-height:1.05;font-weight:800;max-width:90%}
+.slide p{font-size:clamp(18px,2.6vw,44px);color:var(--mut);margin-top:2vw;max-width:85%;line-height:1.35}
+.slide ul{list-style:none;padding:0;margin-top:2vw;font-size:clamp(20px,3vw,50px);display:grid;gap:1vw}
+.slide li{display:flex;gap:2vw}.slide li b{color:var(--acc);min-width:6ch;font-variant-numeric:tabular-nums}
+.deco{position:absolute;right:-6vw;bottom:-8vw;width:34vw;height:34vw;border-radius:50%;opacity:.25;filter:blur(2px)}
+footer{display:flex;justify-content:center;gap:1vw;padding:1vw}
+footer i{width:1.2vw;height:1.2vw;min-width:10px;min-height:10px;border-radius:50%;background:#2a3358;transition:.4s}
+footer i.on{background:var(--acc);transform:scale(1.4)}
+#wrench{position:fixed;right:10px;bottom:6px;z-index:5;background:none;border:0;font-size:24px;opacity:.18;cursor:pointer;color:var(--fg)}#wrench:hover{opacity:1}
+#ed{position:fixed;inset:0;z-index:10;background:rgba(5,8,18,.92);display:none;justify-content:center;align-items:flex-start;overflow:auto;cursor:auto;padding:3vh 2vw}#ed.open{display:flex}
+.box{width:min(900px,100%);background:var(--bg2);border-radius:16px;padding:24px;font-size:16px}
+.box h3{margin:18px 0 8px;color:var(--acc)}.box h1{font-size:24px}
+.box input,.box textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid #2a3358;border-radius:8px;padding:8px 10px;font:inherit;margin-bottom:8px}
+.box textarea{min-height:64px;resize:vertical}.box input[type=color]{width:56px;padding:2px;height:40px;flex:none}
+.card{background:#0f1530;border-radius:12px;padding:12px;margin-bottom:12px}.row{display:flex;gap:8px;align-items:center}
+.box button{font:inherit;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:#2a3358;color:var(--fg)}
+.box button.pri{background:var(--acc);color:#1a1200;font-weight:700}.box button.del{background:#5a1630;flex:none}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.hint{color:var(--mut);font-size:14px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="ticker"><span id="tick"></span></div>
+  <header>
+    <div><div id="time">--:--</div><div id="date"></div></div>
+    <div class="wx"><div id="wxi">⛅</div><div><div id="wxt">--°</div><div id="wxd">Lund</div></div></div>
+  </header>
+  <main id="stage"></main>
+  <footer id="dots"></footer>
+</div>
+<button id="wrench" title="Redigera innehåll">🔧</button>
+<div id="ed"><div class="box">
+<h1>🔧 Redigera info-skärmen</h1>
+<h3>Rullande text överst</h3><div class="hint">En rad = ett meddelande.</div>
+<textarea id="edTick" style="min-height:110px"></textarea>
+<h3>Sekunder per bild</h3><input id="edSec" type="number" min="3" max="120">
+<h3>Väder i Lund (manuellt)</h3><div class="hint">Live-väder kan inte hämtas på den här sidan, så skriv in temperaturen själv.</div>
+<div class="row"><input id="edTemp" placeholder="Temperatur, t.ex. 5"><select id="edIcon" style="font:inherit;padding:8px;border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:8px"><option value="☀️">☀️ Klart</option><option value="⛅">⛅ Delvis molnigt</option><option value="☁️">☁️ Mulet</option><option value="🌧️">🌧️ Regn</option><option value="🌨️">🌨️ Snö</option><option value="❄️">❄️ Kallt</option><option value="🌫️">🌫️ Dimma</option><option value="⛈️">⛈️ Åska</option></select></div>
+<h3>Bilder i bildspelet</h3><div class="hint">Fyll i text, eller skriv schema nedan (en rad per punkt: <b>08:15 | Samling</b>). Schema går före text.</div>
+<div id="edSlides"></div>
+<button id="edAdd" type="button">+ Ny bild</button>
+<div class="bar"><button class="pri" id="edSave" type="button">Spara</button><button id="edCancel" type="button">Avbryt</button><button id="edReset" type="button">Återställ till original</button></div>
+</div></div>
+<script>
+/* ===== REDIGERA HÄR ===== */
+const TICKER = [
+  "Välkommen till skolan!",
+  "Glöm inte: Föräldramöte torsdag kl. 18:00",
+  "Lunchen serveras 11:00–13:00",
+  "Hitta rätt – ta hjälp i receptionen"
+];
+const SECONDS = 12; // sekunder per bild
+const SLIDES = [
+  {tag:"Nyhet", color:"#ffb703", title:"Julavslutning den 19 december", text:"Alla är välkomna till aulan kl. 10:00. Ta gärna med familj och vänner!"},
+  {tag:"Schema", color:"#4cc9f0", title:"Dagens schema", list:[["08:15","Samling"],["09:00","Lektion 1"],["11:00","Lunch"],["12:00","Lektion 2"],["14:30","Skoldagen slut"]]},
+  {tag:"Presentation", color:"#f72585", title:"Elevrådet har ordet", text:"Förslag på nya aktiviteter på rasterna – lämna din idé i lådan vid matsalen."},
+  {tag:"Påminnelse", color:"#80ed99", title:"Tänk på miljön", text:"Sortera din skräp, släck lampor och ta med egen flaska."}
+];
+const WEATHER_FALLBACK = {temp:"–", icon:"⛅", desc:"Lund"};
+/* ======================== */
+const $=id=>document.getElementById(id);
+let CFG={ticker:TICKER,seconds:SECONDS,slides:SLIDES};
+try{const sv=JSON.parse(localStorage.getItem("infocfg"));if(sv&&sv.slides&&sv.ticker)CFG=sv}catch(e){}
+$("tick").textContent = CFG.ticker.join("   •   ");
+function pad(n){return String(n).padStart(2,"0")}
+function week(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/864e5+1)/7)}
+function clock(){const d=new Date();$("time").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+ $("date").textContent=d.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · vecka "+week(d)}
+clock();setInterval(clock,1000);
+/* Väder (Open-Meteo). Fungerar när sidan ligger på egen server; annars visas reservvärdet. */
+const WX={0:["☀️","Klart"],1:["🌤️","Mestadels klart"],2:["⛅","Delvis molnigt"],3:["☁️","Mulet"],45:["🌫️","Dimma"],48:["🌫️","Dimma"],51:["🌦️","Duggregn"],61:["🌧️","Regn"],63:["🌧️","Regn"],65:["🌧️","Kraftigt regn"],71:["🌨️","Snö"],73:["🌨️","Snö"],75:["❄️","Kraftig snö"],80:["🌦️","Skurar"],95:["⛈️","Åska"]};
+function showWx(t,i,d){$("wxt").textContent=t+"°";$("wxi").textContent=i;$("wxd").textContent="Lund"+(d&&d!=="Lund"?" · "+d:"")}
+const WM=CFG.weather||WEATHER_FALLBACK;showWx(WM.temp,WM.icon,WM.desc);
+async function weather(){try{
+ const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=55.7047&longitude=13.191&current=temperature_2m,weather_code");
+ const c=(await r.json()).current;const w=WX[c.weather_code]||["⛅","Växlande"];
+ showWx(Math.round(c.temperature_2m),w[0],w[1]);}catch(e){}}
+weather();setInterval(weather,600000);
+/* Bildspel */
+const stage=$("stage"),dots=$("dots");let cur=-1,timer;
+function build(){stage.innerHTML="";dots.innerHTML="";cur=-1;clearInterval(timer);
+CFG.slides.forEach((s,i)=>{
+ const el=document.createElement("section");el.className="slide";
+ let body=s.list?"<ul>"+s.list.map(x=>"<li><b>"+x[0]+"</b><span>"+x[1]+"</span></li>").join("")+"</ul>":"<p>"+(s.text||"")+"</p>";
+ el.innerHTML='<div class="deco" style="background:'+s.color+'"></div><span class="tag" style="background:'+s.color+'">'+s.tag+'</span><h2>'+s.title+'</h2>'+body;
+ stage.appendChild(el);dots.appendChild(document.createElement("i"));
+});
+next();timer=setInterval(next,CFG.seconds*1000)}
+function next(){const sl=stage.children,dt=dots.children;if(!sl.length)return;
+ if(cur>=0){sl[cur].classList.remove("on");dt[cur].classList.remove("on")}
+ cur=(cur+1)%sl.length;sl[cur].classList.add("on");dt[cur].classList.add("on")}
+build();
+/* Redigering */
+const ed=$("ed");
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+function card(s){const l=s.list?s.list.map(x=>x[0]+" | "+x[1]).join("\n"):"";
+ return '<div class="card"><div class="row"><input class="f-tag" placeholder="Etikett (t.ex. Nyhet)" value="'+esc(s.tag)+'"><input class="f-color" type="color" value="'+esc(s.color||"#ffb703")+'"><button class="del" type="button">Ta bort</button></div><input class="f-title" placeholder="Rubrik" value="'+esc(s.title)+'"><textarea class="f-text" placeholder="Text">'+esc(s.text)+'</textarea><textarea class="f-list" placeholder="Schema (valfritt): 08:15 | Samling">'+esc(l)+'</textarea></div>'}
+$("wrench").onclick=()=>{$("edTick").value=CFG.ticker.join("\n");$("edSec").value=CFG.seconds;$("edTemp").value=(CFG.weather||WEATHER_FALLBACK).temp;$("edIcon").value=(CFG.weather||WEATHER_FALLBACK).icon;$("edSlides").innerHTML=CFG.slides.map(card).join("");ed.classList.add("open")};
+$("edAdd").onclick=()=>{$("edSlides").insertAdjacentHTML("beforeend",card({tag:"Nyhet",color:"#ffb703",title:"",text:""}))};
+$("edSlides").onclick=e=>{if(e.target.classList.contains("del"))e.target.closest(".card").remove()};
+$("edCancel").onclick=()=>ed.classList.remove("open");
+$("edReset").onclick=()=>{if(confirm("Återställa allt till original?")){try{localStorage.removeItem("infocfg")}catch(e){}location.reload()}};
+$("edSave").onclick=()=>{
+ const slides=[...document.querySelectorAll("#edSlides .card")].map(c=>{const g=q=>c.querySelector(q).value.trim();
+  const s={tag:g(".f-tag"),color:g(".f-color"),title:g(".f-title")};
+  const ln=g(".f-list").split("\n").map(x=>x.trim()).filter(Boolean);
+  if(ln.length)s.list=ln.map(x=>{const i=x.indexOf("|");return i<0?["",x]:[x.slice(0,i).trim(),x.slice(i+1).trim()]});else s.text=g(".f-text");
+  return s});
+ CFG={ticker:$("edTick").value.split("\n").map(x=>x.trim()).filter(Boolean),seconds:Math.max(3,+$("edSec").value||12),slides,weather:{temp:$("edTemp").value.trim()||"–",icon:$("edIcon").value,desc:$("edIcon").selectedOptions[0].textContent.replace(/^\S+\s/,"")}};
+ try{localStorage.setItem("infocfg",JSON.stringify(CFG))}catch(e){}
+ $("tick").textContent=CFG.ticker.join("   •   ");showWx(CFG.weather.temp,CFG.weather.icon,CFG.weather.desc);build();ed.classList.remove("open")};
+/* Ladda om sidan var 30:e minut så att ändringar och väder alltid är aktuella */
+setTimeout(()=>location.reload(),1800000);
+</script>
+</body>
+</html>
